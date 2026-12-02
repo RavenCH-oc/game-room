@@ -47,9 +47,10 @@ game-room/
 ## 常用指令
 
 - `npm install`：安裝套件
-- `npm run dev`：開發用，同時啟動伺服器和網頁（http://localhost:3000），改程式會自動更新
+- `npm run dev`：開發用，同時啟動伺服器和網頁（http://localhost:3000），改程式會自動更新。啟動時自動讀根目錄的 `.env`（沒有也能啟動）。不支援在 Discord 活動裡使用
 - `npm run build`：打包網頁到 `web/dist/`
-- `npm start`：用打包好的網頁啟動伺服器（要先 `npm run build`）
+- `npm start`：用打包好的網頁啟動伺服器（要先 `npm run build`）。啟動時自動讀根目錄的 `.env`（沒有也能啟動）。在 Discord 活動裡測試一律用這個，完整步驟見 README「Discord 活動（遊戲室入口）」
+- `.env`：Discord 活動用的 `DISCORD_CLIENT_ID`、`DISCORD_CLIENT_SECRET`。從 `.env.example` 複製（`if (-not (Test-Path .env)) { Copy-Item .env.example .env }`，已經有 `.env` 就不會覆蓋）再填值；`.env` 不能 commit
 - `npm test`：跑全部測試
 - `npm run typecheck`：型別檢查
 - `npm run ctf:match`：讓兩個範例 AI 對打一場奪旗，在終端機印出每回合場地。可指定兩邊的 AI 和種子：`npm run ctf:match -- attacker runner 42`（AI 名稱：random 亂走、runner 搶旗、attacker 攻擊型）。種子同時決定地圖、旗子位置和 AI 的隨機行為，同樣的種子會重播出同一場。每回合的狀態會印出變短的射程（例如「射程 2」）和「過熱」，旗子重抽時印一行

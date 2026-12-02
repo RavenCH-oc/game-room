@@ -37,3 +37,22 @@ export const SERVER_CONFIG: ServerConfig = {
 /** 房號用的字母：大寫英文，排除容易看錯的 I 和 O */
 export const ROOM_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const ROOM_CODE_LENGTH = 4;
+
+/**
+ * Discord 活動入口的兩個端點用到的數字（對應 docs/activity-v1.md 第 5 節）。
+ * 文件有寫明的數值，改之前要先改文件。
+ */
+export interface DiscordActivityConfig {
+  /** 換 token 的請求內容最多幾個位元組（4 KB），超過回 413 */
+  tokenRequestMaxBytes: number;
+  /** code 最多幾個字，超過回 400 */
+  codeMaxLength: number;
+  /** 向 Discord 換 token 最多等幾毫秒（10 秒），超過回 502 */
+  tokenExchangeTimeoutMs: number;
+}
+
+export const DISCORD_ACTIVITY_CONFIG: DiscordActivityConfig = {
+  tokenRequestMaxBytes: 4 * 1024,
+  codeMaxLength: 512,
+  tokenExchangeTimeoutMs: 10_000,
+};
