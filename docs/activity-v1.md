@@ -13,6 +13,10 @@
 - 網頁測試放 `web/tests/`（第 10 節）。
 - 找不到活動時先進語音頻道（第 8 節）。
 
+2026-12-03 修正（實測後）：
+
+- URL Mappings 的順序：`/cdn` 要排在 `/` 前面（第 8 節）。原本 `/` 在前，頭像全部載入失敗。
+
 ## 1. 目標
 
 - 在 Discord 裡用「活動」（Discord Activity）開啟這個網頁時，顯示一個遊戲室入口畫面，列出現在誰在這個活動裡，有人進出時即時更新。
@@ -126,9 +130,9 @@
 在測試用應用程式上：
 
 1. Activities → Settings：開啟 Activities（使用者已經開了）。
-2. Activities → URL Mappings：
-   - `/` → Cloudflare 臨時網址的主機名稱（例如 `xxxx.trycloudflare.com`，不含 `https://`）。臨時網址每次重開都會變，要跟著改。
+2. Activities → URL Mappings（**順序很重要**：開頭重疊的兩條，比較短的要放最後，否則長的那條永遠用不到。所以 `/cdn` 在前、`/` 在最後）：
    - `/cdn` → `cdn.discordapp.com`
+   - `/` → Cloudflare 臨時網址的主機名稱（例如 `xxxx.trycloudflare.com`，不含 `https://`）。臨時網址每次重開都會變，要跟著改。
 3. OAuth2 → Redirects：加一筆 `https://127.0.0.1`（Discord 要求要有，實際上不會用到）。
 4. OAuth2 → Client Secret：按 Reset Secret，把 Client ID 和 Client Secret 填進 `.env`。
 5. 在 Discord 用戶端開啟開發者模式（使用者設定 → 進階 → 開發者模式），到測試伺服器的語音或文字頻道，從應用程式啟動器（App Launcher）打開這個活動。在文字頻道找不到時，先進語音頻道再找（Discord 官方的測試說明是從語音頻道開）。還是找不到，再用 OAuth2 → URL Generator 勾 `applications.commands`，把測試用應用程式加進測試伺服器。

@@ -24,14 +24,16 @@
 到 [Discord 開發者後台](https://discord.com/developers/applications)，在**測試用應用程式**上做這些設定：
 
 1. **Activities → Settings**：開啟 Activities（已經開了就跳過）。
-2. **Activities → URL Mappings**：設定兩條。
+2. **Activities → URL Mappings**：設定兩條，**順序要照下表**：`/cdn` 在前、`/` 在最後。
+   兩條的開頭重疊時，Discord 規定比較短的要排最後；`/` 排在前面的話，`/cdn` 永遠用不到，頭像會全部載入失敗。
 
    | PREFIX | TARGET |
    |---|---|
-   | `/` | Cloudflare 臨時網址的主機名稱，例如 `xxxx.trycloudflare.com`（**不含** `https://`） |
    | `/cdn` | `cdn.discordapp.com` |
+   | `/` | Cloudflare 臨時網址的主機名稱，例如 `xxxx.trycloudflare.com`（**不含** `https://`） |
 
    臨時網址每次重開 cloudflared 都會變，`/` 那一條要跟著改（見下面第二部分的第 5 步）。
+   如果畫面上不能調整順序：兩條都刪掉，先加 `/cdn`，再加 `/`。
 3. **OAuth2 → Redirects**：加一筆 `https://127.0.0.1`（Discord 要求要有，實際上不會用到）。
 4. **OAuth2 → Client Secret**：按 **Reset Secret**，把 **Client ID** 和 **Client Secret** 填進 `.env`（見下面第二部分的第 1 步）。
    - Client Secret 只會顯示一次。不小心外流的話，再按一次 Reset Secret 換新的，然後更新 `.env`。
@@ -117,6 +119,6 @@ cloudflared tunnel --url http://localhost:3000
 | 要授權才能進遊戲室。 | 授權視窗按了取消。重新打開活動再授權 |
 | 確認身分失敗，請再試一次。 | Client Secret 不對（執行 `npm start` 的視窗會有一行 `[Discord 活動] 換 token：…` 的紀錄，寫著 Discord 回的 HTTP 狀態碼），或 OAuth2 → Redirects 沒有加 `https://127.0.0.1` |
 | 拿不到在場的名單，請再試一次。 | Discord 那邊暫時有問題。關掉活動再重新打開 |
-| 頭像都只顯示名字的第一個字 | URL Mappings 少了 `/cdn` → `cdn.discordapp.com` |
+| 頭像都只顯示名字的第一個字 | URL Mappings 少了 `/cdn` → `cdn.discordapp.com`，或 `/` 排在 `/cdn` 前面（`/cdn` 要在前） |
 
 之後從測試用應用程式換成正式的應用程式時，只要改伺服器 `.env` 裡的兩個值（新的應用程式也要做第一部分的設定），不用改程式、不用重新打包。
