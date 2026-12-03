@@ -1,6 +1,7 @@
 // 伺服器入口：只開一個連接埠，同時負責
 //   1. 把網頁檔案送給瀏覽器
 //   2. 即時連線（WebSocket，路徑 /ws）
+//   3. Discord 活動入口的兩個端點（/api/activity/config、/api/activity/token，見 docs/activity-v1.md）
 //
 // 用法：
 //   node server/main.ts --dev   開發模式（網頁由 Vite 即時編譯，改程式會自動更新）
@@ -12,8 +13,13 @@ import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { SERVER_CONFIG } from './config.ts';
+import { missingActivityEnv, withActivityApi } from './discordActivity.ts';
+import { loadEnvFileIfExists } from './envFile.ts';
 import { RoomManager } from './roomManager.ts';
 import { serveStaticFile } from './staticFiles.ts';
+
+// 先讀 repo 根目錄的 .env（沒有也照常啟動），後面讀 process.env 的地方才拿得到裡面的值
+loadEnvFileIfExists(fileURLToPath(new URL('../.env', import.meta.url)));
 
 const isDev = process.argv.includes('--dev');
 const port = Number(process.env.PORT) || SERVER_CONFIG.port;
@@ -22,7 +28,13 @@ const distDir = fileURLToPath(new URL('../web/dist', import.meta.url));
 type Handler = (request: IncomingMessage, response: ServerResponse) => void;
 let handleHttp: Handler = (request, response) => serveStaticFile(distDir, request, response);
 
-const httpServer = createServer((request, response) => handleHttp(request, response));
+// Discord 活動的兩個端點比網頁檔案（正式模式）和 Vite（開發模式）更早處理；其他路徑照原本的方式
+const activityOptions = {
+  env: process.env,
+  fetch: (...args: Parameters<typeof fetch>) => fetch(...args),
+  log: (message: string) => console.log(message),
+};
+const httpServer = createServer(withActivityApi(activityOptions, (request, response) => handleHttp(request, response)));
 
 if (isDev) {
   // 開發模式才載入 Vite（正式模式不需要）
@@ -72,6 +84,11 @@ httpServer.listen(port, () => {
   console.log(`  本機：     http://localhost:${port}`);
   for (const address of lanAddresses()) {
     console.log(`  同網路：   http://${address}:${port}`);
+  }
+  const missingEnv = missingActivityEnv(process.env);
+  if (missingEnv.length > 0) {
+    console.log('');
+    console.log(`  Discord 活動未設定（.env 缺少 ${missingEnv.join('、')}）。奪旗照常可以玩；設定方法見 README。`);
   }
   console.log('');
   console.log('  按 Ctrl + C 停止');

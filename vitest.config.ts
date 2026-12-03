@@ -5,6 +5,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     root: '.',
-    include: ['games/**/tests/**/*.test.ts', 'server/tests/**/*.test.ts'],
+    include: ['games/**/tests/**/*.test.ts', 'server/tests/**/*.test.ts', 'web/tests/**/*.test.ts'],
   },
 });
