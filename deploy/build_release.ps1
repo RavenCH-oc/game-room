@@ -105,8 +105,11 @@ function Invoke-HttpGet([string]$Url) {
 
 Add-Type -AssemblyName System.Net.Http
 
-$repoRoot = (Invoke-Native '找到 repo 根目錄（git rev-parse）' 'git' @('rev-parse', '--show-toplevel')).Trim()
+# repo 根目錄 = 這個腳本所在的 deploy 資料夾的上一層。
+# 不用 git rev-parse --show-toplevel：路徑有中文時，PowerShell 讀 git 輸出會變亂碼。
+$repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $repoRoot
+Invoke-Native '確認是 git repo（git rev-parse）' 'git' @('rev-parse', '--is-inside-work-tree') | Out-Null
 
 # 1. 工作目錄不能有沒 commit 的修改（還沒進 git 的新檔案不算，它們不會進 image）
 $dirty = Invoke-Native '檢查工作目錄（git status）' 'git' @('status', '--porcelain', '--untracked-files=no')
@@ -178,13 +181,16 @@ $buildSeconds = [int]((Get-Date) - $started).TotalSeconds
 #    連接埠只綁 127.0.0.1，本機的埠號由 Docker 挑一個沒在用的，不會跟 npm run dev 的 3000 衝突。
 Write-Output ''
 Write-Output "自我檢查 $tag …"
-$containerId = (Invoke-Native '啟動自我檢查的容器（docker run）' 'docker' @(
-    'run', '--detach', '--init', '--read-only', '--tmpfs', '/tmp',
-    '--publish', '127.0.0.1::3000', $tag)) | Select-Object -Last 1
-$containerId = ([string]$containerId).Trim()
+# 容器取固定的名字：docker run 建好容器卻啟動失敗時，也能用名字把它移除
+$containerName = "game-room-selfcheck-$short"
+Invoke-NativeExitCode 'docker' @('rm', '--force', $containerName) | Out-Null  # 清掉上次中斷留下的同名容器（沒有也沒關係）
 $selfCheckPassed = $false
 try {
-    $portLine = (Invoke-Native '查自我檢查容器的連接埠（docker port）' 'docker' @('port', $containerId, '3000/tcp')) | Select-Object -First 1
+    Invoke-Native '啟動自我檢查的容器（docker run）' 'docker' @(
+        'run', '--detach', '--name', $containerName, '--init', '--read-only', '--tmpfs', '/tmp',
+        '--publish', '127.0.0.1::3000', $tag) | Out-Null
+
+    $portLine = (Invoke-Native '查自我檢查容器的連接埠（docker port）' 'docker' @('port', $containerName, '3000/tcp')) | Select-Object -First 1
     if ([string]$portLine -notmatch '^127\.0\.0\.1:(\d+)$') {
         throw "看不懂 docker port 的結果：$portLine"
     }
@@ -198,7 +204,7 @@ try {
             $homePage = Invoke-HttpGet "$baseUrl/"
         }
         catch {
-            $running = (Invoke-Native '查自我檢查容器的狀態（docker inspect）' 'docker' @('inspect', '--format', '{{.State.Running}}', $containerId) | Out-String).Trim()
+            $running = (Invoke-Native '查自我檢查容器的狀態（docker inspect）' 'docker' @('inspect', '--format', '{{.State.Running}}', $containerName) | Out-String).Trim()
             if ($running -ne 'true') {
                 throw '自我檢查：容器啟動後就結束了。'
             }
@@ -220,13 +226,12 @@ try {
     }
     Write-Output '  GET /api/activity/config 回 503（沒設定 Discord 值）'
 
-    # 7-3. image 裡不能有 .env（test -e：存在回 0，不存在回 1）
-    $envCheck = Invoke-NativeExitCode 'docker' @('exec', $containerId, 'test', '-e', '/app/.env')
-    if ($envCheck -eq 0) {
-        throw '自我檢查：image 裡有 /app/.env，不能這樣出貨。'
-    }
-    if ($envCheck -ne 1) {
-        throw "自我檢查：檢查 /app/.env 的指令（docker exec）失敗（結束代碼 $envCheck）。"
+    # 7-3. image 裡不能有 .env。
+    #      看容器裡印出的字（present / absent）判斷，不看結束代碼：docker exec 自己失敗時也會回 1，會被誤認成「沒有」
+    $envState = (Invoke-Native '檢查容器裡有沒有 /app/.env（docker exec）' 'docker' @(
+        'exec', $containerName, 'sh', '-c', 'if [ -e /app/.env ]; then echo present; else echo absent; fi') | Out-String).Trim()
+    if ($envState -ne 'absent') {
+        throw "自我檢查：image 裡有 /app/.env（或檢查結果看不懂：$envState），不能這樣出貨。"
     }
     Write-Output '  容器裡沒有 /app/.env'
 
@@ -237,12 +242,16 @@ finally {
         Write-Output ''
         Write-Output '自我檢查失敗，容器的輸出如下：'
         $ErrorActionPreference = 'Continue'
-        & docker logs $containerId 2>&1 | ForEach-Object { Write-Output "  $_" }
+        & docker logs $containerName 2>&1 | ForEach-Object { Write-Output "  $_" }
         $ErrorActionPreference = 'Stop'
     }
     # 7-4. 停止並移除這個容器
-    if ((Invoke-NativeExitCode 'docker' @('rm', '--force', $containerId)) -ne 0) {
-        Write-Warning "移除自我檢查的容器失敗，請手動執行：docker rm --force $containerId"
+    if ((Invoke-NativeExitCode 'docker' @('rm', '--force', $containerName)) -ne 0) {
+        Write-Warning "移除自我檢查的容器失敗，請手動執行：docker rm --force $containerName"
+        # 自我檢查本身通過、只有移除失敗時也要停下來（不產生 tar）；自我檢查已經失敗時，保留原本的錯誤訊息
+        if ($selfCheckPassed) {
+            throw '自我檢查：停止並移除自我檢查的容器（docker rm）失敗。'
+        }
     }
 }
 Write-Output '自我檢查 OK'

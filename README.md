@@ -135,7 +135,17 @@ cloudflared tunnel --url http://localhost:3000
 
 ### 執行
 
-在 repo 根目錄開 PowerShell，打包目前的 commit：
+腳本打包的是**你電腦上這份 repo** 的 commit，不是 GitHub 上的。要打包最新合併的版本，先在 repo 根目錄開 PowerShell，切到 main 並抓最新的程式：
+
+```powershell
+git switch main
+```
+
+```powershell
+git pull --ff-only
+```
+
+再打包目前的 commit：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\build_release.ps1
