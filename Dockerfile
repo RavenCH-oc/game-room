@@ -1,3 +1,4 @@
+# check=skip=InvalidDefaultArgInFrom
 # game-room 正式環境的 image（對應 docs/deploy-v1.md 第 4、5 節）。
 #
 # 請用打包腳本 deploy/build_release.ps1 來 build，不要直接 docker build：
@@ -7,7 +8,8 @@
 # 要換版本時，這裡兩個階段的版本檢查（v24.23.0）和 deploy/build_release.ps1 的 $NodeTag 要一起改，
 # 而且這是「部署契約」的項目，PR 說明要寫「部署影響」。
 
-# 由打包腳本傳入，例如 node@sha256:0123…（沒有預設值：沒傳就 build 失敗）
+# 由打包腳本傳入，例如 node@sha256:0123…（沒有預設值：沒傳就 build 失敗）。
+# 第一行的 check=skip 是關掉 docker 對「這個 ARG 沒有預設值」的提醒，這裡是故意不給預設值
 ARG NODE_IMAGE
 
 # ───────── 打包階段：產生 web/dist/ ─────────
