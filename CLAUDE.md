@@ -56,6 +56,7 @@ game-room/
 - `npm run ctf:match`：讓兩個範例 AI 對打一場奪旗，在終端機印出每回合場地。可指定兩邊的 AI 和種子：`npm run ctf:match -- attacker runner 42`（AI 名稱：random 亂走、runner 搶旗、attacker 攻擊型）。種子同時決定地圖、旗子位置和 AI 的隨機行為，同樣的種子會重播出同一場。每回合的狀態會印出變短的射程（例如「射程 2」）和「過熱」，旗子重抽時印一行
 - `npm run ctf:map`：印出某個種子的 11×11 隨機地圖、牆壁格數、旗子候選格數。可指定種子：`npm run ctf:map -- 42`（沒給種子用 1）
 - `npm run ctf:tournament`：批次對打，量兩個 AI 誰比較強。`npm run ctf:tournament -- attacker runner 200 1`（AI 一、AI 二、種子數、起始種子；種子數預設 200、起始種子預設 1）。每個種子打兩場、互換隊伍，印出勝負、平均回合數、每一步花的時間、AI 一輸掉的前 10 場。AI 代號來自 `games/ctf/bots/index.ts` 的 AI 登記表
+- `powershell -ExecutionPolicy Bypass -File deploy\build_release.ps1`：打包正式環境的 Docker image（要先開 Docker Desktop、程式都已 commit）。可指定輸出資料夾和 commit：`-OutDir D:\game-room-release -Ref origin/main`。產出 `game-room-<短碼>-linux-amd64.tar` 和 `game-room-<短碼>-release.json`，說明見 README「正式環境打包」和 `docs/deploy-v1.md`
 
 （新增指令時請更新這一段。）
 
@@ -69,6 +70,11 @@ game-room/
 6. 不要直接 push 到 `main`，不要自己 merge PR。合併由使用者用 squash merge 完成。
 
 唯一例外：repo 還是空的時候，第一個 commit 直接放在 `main`。
+
+## 部署契約
+
+- 正式環境的 image 怎麼打包、要符合什麼條件，寫在 `docs/deploy-v1.md`。
+- 改到 `docs/deploy-v1.md` 第 4 節「部署契約」表格裡的項目時（例如新增環境變數、改連接埠、改 Node 版本、開始需要存檔），PR 說明要多一段「**部署影響**」，寫清楚伺服器那邊要跟著改什麼。
 
 ## PR 說明格式
 

@@ -1,0 +1,25 @@
+# 送進 docker build 的檔案（對應 docs/deploy-v1.md 第 6 節）。
+# 做法：先全部排除，再一個一個放行打包需要的。
+
+# 1. 預設全部排除
+*
+
+# 2. 放行打包需要的檔案和資料夾
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!server/
+!games/
+!web/
+
+# 3. 在放行的資料夾裡再排除（** 代表任何一層資料夾）
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/tests
+**/*.log
+**/.git

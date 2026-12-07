@@ -122,3 +122,56 @@ cloudflared tunnel --url http://localhost:3000
 | 頭像都只顯示名字的第一個字 | URL Mappings 少了 `/cdn` → `cdn.discordapp.com`，或 `/` 排在 `/cdn` 前面（`/cdn` 要在前） |
 
 之後從測試用應用程式換成正式的應用程式時，只要改伺服器 `.env` 裡的兩個值（新的應用程式也要做第一部分的設定），不用改程式、不用重新打包。
+
+## 正式環境打包
+
+把 game-room 打包成 Docker image（`linux/amd64`），存成一個 tar 檔，傳到伺服器上跑。說明文件：[docs/deploy-v1.md](docs/deploy-v1.md)。
+
+### 需要先準備
+
+- Docker Desktop 已開啟（右下角圖示顯示 running）。
+- 要打包的程式都已經 commit。打包用的是 commit 裡的檔案，不是你正在改的檔案；有還沒 commit 的修改時，腳本會停下來。
+- 不需要 `.env`：腳本不會讀它，image 裡也不會有。Discord 的兩個值由伺服器啟動容器時提供。
+
+### 執行
+
+在 repo 根目錄開 PowerShell，打包目前的 commit：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\build_release.ps1
+```
+
+指定輸出資料夾和要打包的 commit（例如 `origin/main`）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\build_release.ps1 -OutDir D:\game-room-release -Ref origin/main
+```
+
+`-Ref` 不是本機的 `origin/main` 時，會印一行黃色警告，但會繼續打包。第一次要下載 Node image 和套件，會花幾分鐘。
+
+腳本做的事：用那個 commit 的乾淨檔案打包 → 用「根目錄唯讀、不給環境變數」的條件啟動一次，確認首頁能開、Discord 設定端點回 503、image 裡沒有 `.env` → 都通過才存成 tar 檔。
+
+### 輸出的檔案
+
+放在 `D:\game-room-release`（或 `-OutDir` 指定的資料夾）：
+
+| 檔案 | 用途 |
+|---|---|
+| `game-room-<短碼>-linux-amd64.tar` | image 本體。傳到伺服器用 `docker image load` 載入 |
+| `game-room-<短碼>-release.json` | 這次打包的摘要：commit、image ID、tar 檔的 SHA256 等，沒有秘密 |
+
+`<短碼>` 是 commit 編號的前 12 碼。
+
+### 在自己電腦上試跑
+
+打包完可以先在本機跑跑看（要有填好的 `.env`；把 `<短碼>` 換成上面的 12 碼）：
+
+```powershell
+docker run --rm --init --read-only --tmpfs /tmp -p 127.0.0.1:3000:3000 --env-file .env game-room:<短碼>
+```
+
+瀏覽器開 `http://localhost:3000` 會看到奪旗大廳，啟動訊息裡沒有「Discord 活動未設定」。按 `Ctrl + C` 結束。
+
+### 伺服器部署
+
+伺服器那邊（載入 image、compose 檔、環境變數、Cloudflare Tunnel、Discord 開發者後台的正式網址）不在這個 repo，請照另外的部署清單操作。
