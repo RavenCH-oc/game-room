@@ -13,7 +13,7 @@
 ## 2. 分工
 
 - **這個 repo 提供**：`Dockerfile`、`.dockerignore`、打包腳本 `deploy/build_release.ps1`、這份文件。
-- **不放在這個 repo**：伺服器上的 compose 檔、環境變數檔、Cloudflare Tunnel 的設定、Discord 開發者後台的設定。這些由使用者照另外的部署清單操作（部署由 AMaS 的 Claude Project 負責規劃）。
+- **不放在這個 repo**：伺服器上的 compose 檔、環境變數檔、Cloudflare Tunnel 的設定、Discord 開發者後台的設定。這些由使用者照另外的部署清單操作（部署方式由 AMaS 的 Claude Project 負責；平常換版照 `docs/server-release-v1.md`）。
 - **之後的規則**：改到第 4 節「部署契約」表格裡的任何一項（例如新增環境變數、改連接埠、改 Node 版本、開始需要存檔），PR 說明要多一段「部署影響」，寫清楚伺服器那邊要跟著改什麼。
 
 ## 3. 打包和上線的流程

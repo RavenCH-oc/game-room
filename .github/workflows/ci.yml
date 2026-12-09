@@ -24,3 +24,5 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+      # 伺服器部署腳本的 Python 測試（docs/server-release-v1.md 第 12 節）。ubuntu-latest 內建 Python 3
+      - run: python3 -m unittest discover -s deploy/server -v

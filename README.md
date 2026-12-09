@@ -185,3 +185,7 @@ docker run --rm --init --read-only --tmpfs /tmp -p 127.0.0.1:3000:3000 --env-fil
 ### 伺服器部署
 
 伺服器那邊（載入 image、compose 檔、環境變數、Cloudflare Tunnel、Discord 開發者後台的正式網址）不在這個 repo，請照另外的部署清單操作。
+
+### 部署到伺服器
+
+打包好的兩個檔案（`.tar` 和 `release.json`）傳到伺服器之後，用伺服器上的換版腳本 `gameroom-release` 換成新版本。腳本會自己確認遊戲室正常，不正常就自動換回原本的版本；也可以手動退回上一版、查看現在的狀態。步驟見 [docs/server-release-v1.md](docs/server-release-v1.md) 第 11 節。
